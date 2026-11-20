@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sachtexte – Logbuch</title>
+<style>
+  :root{
+    --bg:#f3ecdc; --card:#fffaf0; --ink:#2b2a28; --muted:#6d665a;
+    --sea:#1f5f8b; --sea2:#2f80b8; --ok:#2e8b57; --okbg:#e3f4ea;
+    --no:#c0632b; --nobg:#fbeadd; --line:#e2d6bd;
+    --c1:#2f80b8; --c2:#e07b2b; --c3:#4a9b3f; --c4:#c8467a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:20px;line-height:1.4}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 24px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  h1{font-size:30px;margin:0}
+  h2{font-size:24px;margin:0 0 12px}
+  .sub{color:var(--muted);font-size:17px}
+  button{font:inherit;color:inherit;border:none;cursor:pointer;touch-action:manipulation}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .tile{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:20px;text-align:left;min-height:130px}
+  .tile:active{transform:scale(.98)}
+  .tile .ico{font-size:34px}
+  .tile b{display:block;font-size:22px;margin:6px 0 4px}
+  .tile span{color:var(--muted);font-size:17px}
+  .seg{display:flex;gap:10px;flex-wrap:wrap}
+  .seg button{padding:12px 22px;border-radius:999px;background:#eadfc6;font-weight:600}
+  .seg button.on{background:var(--sea);color:#fff}
+  .btn{padding:14px 26px;border-radius:14px;background:var(--sea);color:#fff;font-weight:700;min-height:56px}
+  .btn.light{background:#eadfc6;color:var(--ink)}
+  .btn.help{background:#fff3c4;color:#6b5200;border:2px solid #f0d36b}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .prog{color:var(--muted);font-size:17px}
+  .q{font-size:26px;font-weight:600;margin:6px 0 20px}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .opt{padding:18px;border-radius:16px;font-size:22px;font-weight:700;color:#fff;min-height:72px}
+  .opt[disabled]{opacity:.45}
+  .opt.pick{outline:5px solid var(--ink);opacity:1}
+  .fb{margin-top:18px;border-radius:16px;padding:16px 18px;font-size:19px}
+  .fb.ok{background:var(--okbg);border:2px solid var(--ok)}
+  .fb.no{background:var(--nobg);border:2px solid var(--no)}
+  .fb .fix{margin-top:8px;font-style:italic}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+  .helpbox{background:#fff8d6;border:2px solid #f0d36b;border-radius:16px;padding:14px 18px;margin-top:14px;font-size:18px}
+  .helpbox ul{margin:6px 0 0;padding-left:22px}
+  /* Baukasten */
+  .steck{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:19px}
+  .steck .k{color:var(--muted)}
+  .steck .miss{color:var(--no);font-style:italic}
+  .sentence{font-size:23px;line-height:2.1;margin:10px 0}
+  .gap{display:inline-block;min-width:110px;padding:0 10px;border-bottom:3px dashed var(--sea2);color:var(--muted);font-size:18px;text-align:center;line-height:1.6}
+  .gap.next{background:#e4f0fa;border-radius:8px 8px 0 0}
+  .gap.filled{border-bottom:3px solid var(--ok);color:var(--ink);font-size:23px;background:var(--okbg);border-radius:8px 8px 0 0}
+  .tiles{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+  .tilebtn{padding:14px 18px;border-radius:14px;background:#fff;border:3px solid var(--sea2);font-weight:600;min-height:56px}
+  .tilebtn.used{visibility:hidden}
+  .shake{animation:sh .35s}
+  @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .end{text-align:center;padding:40px 20px}
+  .end .big{font-size:60px}
+  footer{color:var(--muted);font-size:15px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* ===================== INHALTE =====================
+   Quelle: Lernlandkarten „Merkmale von Sachtexten“,
+   „Sachtext zusammenfassen“, „Formulierungshilfen“.
+   Beispielsätze/Steckbriefe = eigene Übungsbeispiele. */
+
+const KAT_MERKMALE = [
+  {id:"Sprache", c:"var(--c1)"},
+  {id:"Inhalt",  c:"var(--c2)"},
+  {id:"Aufbau",  c:"var(--c3)"},
+  {id:"Ziel",    c:"var(--c4)"}
+];
+const MERKMALE = [
+  ["sachlich und objektiv","Sprache"],
+  ["verständlich und klar","Sprache"],
+  ["Fachbegriffe (z. B. aus Wissenschaft und Technik)","Sprache"],
+  ["keine emotionalen Wörter (keine Gefühle)","Sprache"],
+  ["Zeitform: Präsens (gegenwärtige Aussagen)","Sprache"],
+  ["oft neutrale Formulierungen","Sprache"],
+  ["Infos und Fakten","Inhalt"],
+  ["Zahlen, Daten und Beispiele","Inhalt"],
+  ["reale (wahre) Ereignisse und Gegebenheiten","Inhalt"],
+  ["keine persönlichen Meinungen","Inhalt"],
+  ["das Thema wird genau und sachlich erklärt","Inhalt"],
+  ["Überschrift (macht das Thema deutlich)","Aufbau"],
+  ["Einleitung – führt ins Thema ein","Aufbau"],
+  ["Hauptteil – enthält die wichtigsten Informationen und Erklärungen","Aufbau"],
+  ["Schluss / Ergebnis – fasst das Wichtigste zusammen","Aufbau"],
+  ["informieren (den Leser über ein Thema aufklären)","Ziel"],
+  ["erklären (Zusammenhänge verständlich machen)","Ziel"],
+  ["oft auch überzeugen oder argumentieren (mit sachlichen Gründen)","Ziel"]
+].map(([t,k])=>({t,k}));
+
+const KAT_TEILE = [
+  {id:"Einleitung", c:"#d9a400"},
+  {id:"Hauptteil",  c:"var(--c2)"},
+  {id:"Schluss",    c:"var(--c4)"}
+];
+const TEILE = [
+  ["Titel des Textes","Einleitung","In die Einleitung gehören Titel, Autor, Textsorte, Jahr und Thema."],
+  ["Autor / Autorin","Einleitung","In die Einleitung gehören Titel, Autor, Textsorte, Jahr und Thema."],
+  ["Textsorte (z. B. Reportage, Interview, Zeitungsnachricht)","Einleitung","In die Einleitung gehören Titel, Autor, Textsorte, Jahr und Thema."],
+  ["Erscheinungsjahr","Einleitung","In die Einleitung gehören Titel, Autor, Textsorte, Jahr und Thema."],
+  ["Thema (worum es geht)","Einleitung","In die Einleitung gehören Titel, Autor, Textsorte, Jahr und Thema."],
+  ["Der Zeitungsartikel „…“ von … beschäftigt sich mit dem Thema …","Einleitung","Mit diesem Satz stellst du den Text vor – das ist die Einleitung."],
+  ["In dem Bericht „…“ von … geht es um …","Einleitung","Mit diesem Satz stellst du den Text vor – das ist die Einleitung."],
+  ["„Im Mittelpunkt des Textes steht die Frage, …“","Einleitung","Mit diesem Satz stellst du den Text vor – das ist die Einleitung."],
+  ["den Text abschnittsweise zusammenfassen","Hauptteil","Im Hauptteil fasst du den Text abschnittsweise zusammen."],
+  ["die wichtigsten Aussagen aus jedem Abschnitt nennen","Hauptteil","Im Hauptteil nennst du die wichtigsten Aussagen aus jedem Abschnitt."],
+  ["„Zunächst …“","Hauptteil","„Zunächst …“ beginnt einen neuen Gedanken – das brauchst du im Hauptteil."],
+  ["„Der Autor erklärt, dass …“","Hauptteil","Damit gibst du Aussagen des Autors wieder – das passiert im Hauptteil."],
+  ["„Dies hat zur Folge, dass …“","Hauptteil","Damit stellst du Zusammenhänge und Folgen dar – das passiert im Hauptteil."],
+  ["„Darüber hinaus …“","Hauptteil","„Darüber hinaus …“ beginnt einen neuen Gedanken – das brauchst du im Hauptteil."],
+  ["eigene Meinung (nur wenn verlangt)","Schluss","Deine eigene Meinung schreibst du erst am Ende – und nur, wenn sie verlangt ist."],
+  ["„Ich empfehle den Text, weil …“","Schluss","Das ist deine Meinung – sie gehört an den Schluss (nur wenn verlangt)."],
+  ["„Ich halte den Text für …“","Schluss","Das ist deine Meinung – sie gehört an den Schluss (nur wenn verlangt)."],
+  ["„Zusammenfassend lässt sich festhalten, dass …“","Schluss","Damit beendest du die Zusammenfassung – das ist der Schluss."],
+  ["„Als wichtigste Erkenntnis bleibt, dass …“","Schluss","Damit beendest du die Zusammenfassung – das ist der Schluss."],
+  ["die letzte wichtige Information des Textes","Schluss","Beende deine Zusammenfassung mit der letzten wichtigen Information des Textes."]
+].map(([t,k,why])=>({t,k,why}));
+
+const SAETZE = [
+  {s:"Der Autor erklärt, dass Bienen viele Pflanzen bestäuben.", ok:true, why:"Sachlich, im Präsens und ohne eigene Meinung."},
+  {s:"In Deutschland bedeckt der Wald rund 30 % der Fläche.", ok:true, why:"Eine sachliche Information mit einer Zahl, im Präsens."},
+  {s:"Die Autorin weist darauf hin, dass Plastik oft im Meer landet.", ok:true, why:"Sachlich wiedergegeben, im Präsens."},
+  {s:"Außerdem wird erklärt, dass Bäume Sauerstoff produzieren.", ok:true, why:"Sachlich, mit Fachbegriff und im Präsens."},
+  {s:"Dies führt dazu, dass viele Tierarten ihren Lebensraum verlieren.", ok:true, why:"Eine Folge sachlich dargestellt, im Präsens."},
+  {s:"Zunächst beschreibt der Verfasser, wie ein Akku funktioniert.", ok:true, why:"Sachlich, im Präsens, mit Formulierungshilfe „Zunächst“."},
+  {s:"Ein Grund dafür ist, dass Mikroplastik kaum abgebaut wird.", ok:true, why:"Ein Grund sachlich wiedergegeben, im Präsens."},
+  {s:"Ich finde Bienen total süß.", ok:false, why:"Das ist ein persönlicher Kommentar. Den lässt du im Hauptteil weg.", fix:"Besser: Der Autor erklärt, dass Bienen wichtig für die Natur sind."},
+  {s:"Der Text ist voll langweilig.", ok:false, why:"Das ist deine Meinung. Die gehört höchstens an den Schluss – und nur, wenn sie verlangt ist."},
+  {s:"Die Autorin erklärte, dass Plastik gefährlich war.", ok:false, why:"Das ist Vergangenheit. Schreibe immer im Präsens.", fix:"Besser: Die Autorin erklärt, dass Plastik gefährlich ist."},
+  {s:"Zuerst ging es um den Wald.", ok:false, why:"Das ist Vergangenheit. Schreibe immer im Präsens.", fix:"Besser: Zuerst geht es um den Wald."},
+  {s:"Das ist echt schrecklich, die armen Tiere!", ok:false, why:"Das sind Gefühle und emotionale Wörter. Schreibe sachlich und neutral.", fix:"Besser: Viele Tiere verlieren dadurch ihren Lebensraum."},
+  {s:"Meiner Meinung nach sollte man Plastik verbieten.", ok:false, why:"Das ist deine Meinung. Die gehört nicht in den Hauptteil."},
+  {s:"Der Autor hat beschrieben, wie Akkus funktionieren.", ok:false, why:"„hat beschrieben“ ist Vergangenheit. Schreibe im Präsens.", fix:"Besser: Der Autor beschreibt, wie Akkus funktionieren."},
+  {s:"Krass, wie viel Wald es noch gibt!", ok:false, why:"Das ist ein Gefühl („Krass!“). Schreibe sachlich und neutral.", fix:"Besser: Der Wald bedeckt rund 30 % der Fläche."}
+];
+
+/* Baukasten: Satz = Teile; {g:"Feldname", v:"Wert"} = Lücke */
+const STECK = [
+  { f:{Textsorte:"Zeitungsartikel", Titel:"Plastik – eine Gefahr für die Umwelt", Autor:"Max Mustermann", Datum:"12. März 2025", Quelle:null, Thema:"die Folgen der zunehmenden Plastikverschmutzung"},
+    s:["Der ",{g:"Textsorte",v:"Zeitungsartikel"}," „",{g:"Titel",v:"Plastik – eine Gefahr für die Umwelt"},"“ von ",{g:"Autor",v:"Max Mustermann"}," wurde am ",{g:"Datum",v:"12. März 2025"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"die Folgen der zunehmenden Plastikverschmutzung"},"."]},
+  { f:{Textsorte:"Sachtext", Titel:"Warum Bienen so wichtig sind", Autor:"Lena Huber", Datum:"2024", Quelle:"der Zeitschrift „Natur heute“", Thema:"die Bedeutung der Bienen für Pflanzen und Menschen"},
+    s:["Der ",{g:"Textsorte",v:"Sachtext"}," „",{g:"Titel",v:"Warum Bienen so wichtig sind"},"“ von ",{g:"Autor",v:"Lena Huber"}," wurde ",{g:"Datum",v:"2024"}," in ",{g:"Quelle",v:"der Zeitschrift „Natur heute“"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"die Bedeutung der Bienen für Pflanzen und Menschen"},"."]},
+  { f:{Textsorte:"Interview", Titel:"Mein Leben als Förster", Autor:null, Datum:"2023", Quelle:"der „Dorfzeitung“", Thema:"den Berufsalltag eines Försters"},
+    s:["Das ",{g:"Textsorte",v:"Interview"}," „",{g:"Titel",v:"Mein Leben als Förster"},"“ wurde ",{g:"Datum",v:"2023"}," in ",{g:"Quelle",v:"der „Dorfzeitung“"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"den Berufsalltag eines Försters"},"."]},
+  { f:{Textsorte:"Reportage", Titel:"Ein Tag auf dem Recyclinghof", Autor:"Tim Becker", Datum:null, Quelle:"der „Stadtpost“", Thema:"die Arbeit auf einem Recyclinghof"},
+    s:["Die ",{g:"Textsorte",v:"Reportage"}," „",{g:"Titel",v:"Ein Tag auf dem Recyclinghof"},"“ von ",{g:"Autor",v:"Tim Becker"}," wurde in ",{g:"Quelle",v:"der „Stadtpost“"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"die Arbeit auf einem Recyclinghof"},"."]},
+  { f:{Textsorte:"Bericht", Titel:"Handys im Unterricht?", Autor:"Sara Yilmaz", Datum:"2025", Quelle:"der Online-Zeitung „Schule aktuell“", Thema:"die Frage, ob Handys im Unterricht erlaubt sein sollen"},
+    s:["Der ",{g:"Textsorte",v:"Bericht"}," „",{g:"Titel",v:"Handys im Unterricht?"},"“ von ",{g:"Autor",v:"Sara Yilmaz"}," wurde ",{g:"Datum",v:"2025"}," in ",{g:"Quelle",v:"der Online-Zeitung „Schule aktuell“"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"die Frage, ob Handys im Unterricht erlaubt sein sollen"},"."]},
+  { f:{Textsorte:"Zeitungsnachricht", Titel:"Neuer Radweg eröffnet", Autor:null, Datum:null, Quelle:"der „Stadtpost“", Thema:"die Eröffnung eines neuen Radwegs"},
+    s:["Die ",{g:"Textsorte",v:"Zeitungsnachricht"}," „",{g:"Titel",v:"Neuer Radweg eröffnet"},"“ wurde in ",{g:"Quelle",v:"der „Stadtpost“"}," veröffentlicht. In dem Text geht es um ",{g:"Thema",v:"die Eröffnung eines neuen Radwegs"},"."]}
+];
+const FELDNAME = {Textsorte:"Textsorte",Titel:"Titel",Autor:"Autor",Datum:"Jahr / Datum",Quelle:"Quelle",Thema:"Thema"};
+
+/* Hilfe-Texte (von den Lernlandkarten) */
+const HILFE = {
+  merkmale:`<b>Merkmale von Sachtexten</b><ul>
+    <li><b>Sprache:</b> sachlich, verständlich, Fachbegriffe, Präsens</li>
+    <li><b>Inhalt:</b> Infos, Fakten, Zahlen, reale Beispiele, keine Gefühle</li>
+    <li><b>Aufbau:</b> Überschrift, Einleitung, Hauptteil, Schluss</li>
+    <li><b>Ziel:</b> informieren, erklären, überzeugen/argumentieren</li></ul>
+    <div style="margin-top:8px">Tipp: Geht es darum, <i>wie</i> etwas geschrieben ist → Sprache. <i>Was</i> drinsteht → Inhalt. <i>Welche Teile</i> → Aufbau. <i>Wozu</i> → Ziel.</div>`,
+  teile:`<b>Merkregel – Sachtext zusammenfassen</b><ul>
+    <li><b>Einleitung:</b> Titel, Autor, Textsorte, Jahr, Thema</li>
+    <li><b>Hauptteil:</b> wichtigste Aussagen aus jedem Abschnitt</li>
+    <li><b>Schluss:</b> letzte wichtige Information – Meinung nur am Schluss, wenn verlangt</li></ul>`,
+  passt:`<b>So muss ein Satz im Hauptteil sein:</b><ul>
+    <li>in eigenen Worten, <b>sachlich und neutral</b></li>
+    <li>im <b>Präsens</b> (Gegenwartsform) – nicht in der Vergangenheit</li>
+    <li><b>keine</b> persönlichen Kommentare, keine Gefühle</li>
+    <li>Meinung nur am Schluss – und nur, wenn verlangt</li></ul>`,
+  bau:`<b>Merksatz / Schema:</b><br>
+    Der/Die/Das … (Textsorte) „(Titel)“ von … (Autor) wurde … (Jahr) in … (Quelle) veröffentlicht.
+    In dem Text geht es um … (Thema).
+    <div style="margin-top:8px"><b>Merke:</b> Nicht alle Angaben sind immer vorhanden. Wenn Autor, Datum oder Quelle fehlen, lässt du diese einfach weg.</div>`
+};
+
+const LOB = ["Richtig! 👍","Stark! ⚓","Genau so! 🌊","Volltreffer! 🎯","Super! ⭐","Klasse! 🧭"];
+const MUT = ["Fast! Schau mal:","Kein Problem – so ist's richtig:","Gut versucht! Richtig ist:"];
+
+/* ===================== LOGIK ===================== */
+const app = document.getElementById("app");
+let anzahl = 10;
+let S = {};
+
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function menu(){
+  app.innerHTML = `
+  <header><div><h1>⚓ Sachtexte – Logbuch</h1><div class="sub">Deutsch · Merkmale & Sachtext zusammenfassen</div></div></header>
+  <div class="card">
+    <h2>Wie viele Aufgaben?</h2>
+    <div class="seg">
+      <button data-n="10" class="${anzahl===10?'on':''}">10</button>
+      <button data-n="20" class="${anzahl===20?'on':''}">20</button>
+      <button data-n="0" class="${anzahl===0?'on':''}">Alle</button>
+    </div>
+  </div>
+  <div class="grid">
+    <button class="tile" data-m="merkmale"><div class="ico">🗂️</div><b>Merkmale zuordnen</b><span>Sprache, Inhalt, Aufbau oder Ziel?</span></button>
+    <button class="tile" data-m="teile"><div class="ico">🧩</div><b>Wohin gehört das?</b><span>Einleitung, Hauptteil oder Schluss?</span></button>
+    <button class="tile" data-m="passt"><div class="ico">🔍</div><b>Passt der Satz?</b><span>Sachlich, Präsens, keine Meinung?</span></button>
+    <button class="tile" data-m="bau"><div class="ico">🏗️</div><b>Einleitung-Baukasten</b><span>Den Einleitungssatz zusammenbauen</span></button>
+  </div>
+  <footer>Grundlage: Lernlandkarten der Lehrkraft. Beispielsätze und Steckbriefe sind eigene Übungsbeispiele.</footer>`;
+  app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{anzahl=+b.dataset.n;menu();});
+  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>start(b.dataset.m));
+}
+
+function start(mode){
+  let pool = {merkmale:MERKMALE, teile:TEILE, passt:SAETZE, bau:STECK}[mode];
+  pool = shuffle(pool);
+  if(anzahl && mode!=="bau") pool = pool.slice(0, anzahl);
+  S = {mode, queue:pool.map(x=>({x, again:false})), i:0, total:pool.length};
+  next();
+}
+
+function topbar(){
+  const done = Math.min(S.i+1, S.queue.length);
+  return `<div class="top">
+    <button class="btn light" id="home">← Menü</button>
+    <span class="prog">Aufgabe ${done} von ${S.queue.length}</span>
+    <button class="btn help" id="hilfe">💡 Ich brauche Hilfe</button>
+  </div>`;
+}
+function wireTop(){
+  document.getElementById("home").onclick = menu;
+  document.getElementById("hilfe").onclick = () => {
+    const box = document.getElementById("hbox");
+    box.style.display = box.style.display==="none" ? "block" : "none";
+  };
+}
+
+function next(){
+  if(S.i >= S.queue.length) return ende();
+  const item = S.queue[S.i];
+  if(S.mode==="merkmale") zuordnen(item, KAT_MERKMALE, "Wohin gehört dieses Merkmal von Sachtexten?");
+  else if(S.mode==="teile") zuordnen(item, KAT_TEILE, "Wohin gehört das in der Zusammenfassung?");
+  else if(S.mode==="passt") passt(item);
+  else bau(item);
+}
+
+/* Falsch beantwortete Aufgaben kommen am Ende einmal wieder */
+function nochmal(item){ if(!item.again) S.queue.push({x:item.x, again:true}); }
+
+function weiterBtn(){ return `<div class="row"><button class="btn" id="weiter">Weiter →</button></div>`; }
+function wireWeiter(){ const b=document.getElementById("weiter"); b.onclick=()=>{S.i++;next();}; b.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+
+function zuordnen(item, kats, frage){
+  const it = item.x;
+  app.innerHTML = `${topbar()}
+  <div class="card">
+    <div class="sub">${frage}${item.again?" · 🔁 nochmal":""}</div>
+    <div class="q">${esc(it.t)}</div>
+    <div class="opts">${kats.map(k=>`<button class="opt" style="background:${k.c}" data-k="${k.id}">${k.id}</button>`).join("")}</div>
+    <div id="fb"></div>
+    <div class="helpbox" id="hbox" style="display:none">${HILFE[S.mode]}</div>
+  </div>`;
+  wireTop();
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok = b.dataset.k===it.k;
+    app.querySelectorAll(".opt").forEach(o=>{o.disabled=true; if(o.dataset.k===it.k) o.classList.add("pick");});
+    const why = it.why ? it.why : `„${it.t}“ gehört zu <b>${it.k}</b>.`;
+    document.getElementById("fb").innerHTML = ok
+      ? `<div class="fb ok"><b>${rnd(LOB)}</b> ${it.why?it.why:""}</div>${weiterBtn()}`
+      : `<div class="fb no"><b>${rnd(MUT)}</b> <b>${it.k}</b>.<br>${why}</div>${weiterBtn()}`;
+    if(!ok) nochmal(item);
+    wireWeiter();
+  });
+}
+
+function passt(item){
+  const it = item.x;
+  app.innerHTML = `${topbar()}
+  <div class="card">
+    <div class="sub">Passt dieser Satz in den Hauptteil einer Zusammenfassung?${item.again?" · 🔁 nochmal":""}</div>
+    <div class="q">„${esc(it.s)}“</div>
+    <div class="opts">
+      <button class="opt" style="background:var(--ok)" data-v="1">✅ Passt</button>
+      <button class="opt" style="background:var(--no)" data-v="0">❌ Passt nicht</button>
+    </div>
+    <div id="fb"></div>
+    <div class="helpbox" id="hbox" style="display:none">${HILFE.passt}</div>
+  </div>`;
+  wireTop();
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok = (b.dataset.v==="1")===it.ok;
+    app.querySelectorAll(".opt").forEach(o=>{o.disabled=true; if((o.dataset.v==="1")===it.ok) o.classList.add("pick");});
+    const fix = it.fix ? `<div class="fix">${esc(it.fix)}</div>` : "";
+    document.getElementById("fb").innerHTML = ok
+      ? `<div class="fb ok"><b>${rnd(LOB)}</b> ${it.why}${fix}</div>${weiterBtn()}`
+      : `<div class="fb no"><b>${rnd(MUT)}</b> Der Satz ${it.ok?"<b>passt</b>":"<b>passt nicht</b>"}.<br>${it.why}${fix}</div>${weiterBtn()}`;
+    if(!ok) nochmal(item);
+    wireWeiter();
+  });
+}
+
+function bau(item){
+  const it = item.x;
+  const gaps = it.s.filter(p=>typeof p==="object");
+  let pos = 0, fehler = false;
+  const fehlt = Object.keys(it.f).filter(k=>it.f[k]===null);
+  const tiles = shuffle(gaps.map((g,i)=>({...g, i})));
+
+  app.innerHTML = `${topbar()}
+  <div class="card">
+    <div class="sub">Baue den Einleitungssatz. Tippe die Bausteine in der richtigen Reihenfolge an.</div>
+    <h2 style="margin-top:10px">📜 Steckbrief</h2>
+    <div class="steck">${Object.keys(FELDNAME).map(k=>`<div class="k">${FELDNAME[k]}:</div><div class="${it.f[k]===null?'miss':''}">${it.f[k]===null?'– fehlt –':esc(it.f[k])}</div>`).join("")}</div>
+  </div>
+  <div class="card">
+    <div class="sentence" id="satz"></div>
+    <div class="tiles" id="tiles">${tiles.map(t=>`<button class="tilebtn" data-i="${t.i}">${esc(t.v)}</button>`).join("")}</div>
+    <div id="fb"></div>
+    <div class="helpbox" id="hbox" style="display:none">${HILFE.bau}</div>
+  </div>`;
+  wireTop();
+
+  function render(){
+    let gi = 0;
+    document.getElementById("satz").innerHTML = it.s.map(p=>{
+      if(typeof p==="string") return esc(p);
+      const idx = gi++;
+      if(idx < pos) return `<span class="gap filled">${esc(p.v)}</span>`;
+      return `<span class="gap ${idx===pos?'next':''}">(${FELDNAME[p.g]})</span>`;
+    }).join("");
+  }
+  render();
+
+  app.querySelectorAll(".tilebtn").forEach(b=>b.onclick=()=>{
+    const t = tiles.find(x=>x.i===+b.dataset.i);
+    const fb = document.getElementById("fb");
+    if(t.i===pos){
+      b.classList.add("used"); pos++; render(); fb.innerHTML="";
+      if(pos===gaps.length){
+        const merke = fehlt.length
+          ? `<div style="margin-top:8px">📌 ${fehlt.map(k=>FELDNAME[k]).join(" und ")} ${fehlt.length>1?'fehlen':'fehlt'} – deshalb lässt du ${fehlt.length>1?'sie':'das'} einfach weg.</div>` : "";
+        fb.innerHTML = `<div class="fb ok"><b>${rnd(LOB)}</b> Deine Einleitung ist fertig!${merke}</div>${weiterBtn()}`;
+        if(fehler) nochmal(item);
+        wireWeiter();
+      }
+    } else {
+      fehler = true;
+      b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+      fb.innerHTML = `<div class="fb no">„${esc(t.v)}“ ist ${t.g==="Datum"?"das Jahr / Datum":"die Angabe <b>"+FELDNAME[t.g]+"</b>"}. Gesucht ist gerade: <b>${FELDNAME[gaps[pos].g]}</b>.</div>`;
+    }
+  });
+}
+
+function ende(){
+  app.innerHTML = `<div class="card end">
+    <div class="big">🏴‍☠️</div>
+    <h2>Runde geschafft!</h2>
+    <p class="sub">Alles bearbeitet – auch die Aufgaben, die nochmal kamen.</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="again">Nochmal</button>
+      <button class="btn light" id="home2">Zum Menü</button>
+    </div></div>`;
+  document.getElementById("again").onclick=()=>start(S.mode);
+  document.getElementById("home2").onclick=menu;
+}
+
+menu();
+</script>
+</body>
+</html>
