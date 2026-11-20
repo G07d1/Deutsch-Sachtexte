@@ -61,6 +61,17 @@
   .tilebtn.used{visibility:hidden}
   .shake{animation:sh .35s}
   @keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  /* Satzglieder */
+  .sgsatz{font-size:26px;line-height:2.4;margin:8px 0 16px}
+  .chunk{display:inline-block;padding:0 6px;margin:0 2px;border-radius:8px;border-bottom:5px solid transparent;cursor:pointer;background:#f1e9d6}
+  .chunk.plain.target,.chunk.target{background:#fff08a;font-weight:700}
+  .chunk.plain{background:none;cursor:default}
+  .chunk.wrong{outline:3px dashed var(--no)}
+  .chunk.right{outline:3px solid var(--ok)}
+  .stifte{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:6px}
+  .stift{padding:12px 16px;border-radius:14px;font-weight:700;color:#fff;min-height:56px;border:4px solid transparent}
+  .stift.on{border-color:var(--ink);transform:scale(1.05)}
+  .sec{font-size:18px;font-weight:700;color:var(--muted);margin:22px 0 10px;text-transform:uppercase;letter-spacing:.05em}
   .end{text-align:center;padding:40px 20px}
   .end .big{font-size:60px}
   footer{color:var(--muted);font-size:15px;margin-top:26px}
@@ -188,6 +199,54 @@ const HILFE = {
     <div style="margin-top:8px"><b>Merke:</b> Nicht alle Angaben sind immer vorhanden. Wenn Autor, Datum oder Quelle fehlen, lässt du diese einfach weg.</div>`
 };
 
+/* ===================== SATZGLIEDER =====================
+   Begriffe/Farben/Fragen nach dem Trainingsheft „Den Satzgliedern auf der Spur“.
+   Beispielsätze = eigene Übungssätze. Dativobjekt: Farbe im Heft nicht bekannt → lila. */
+const SG = {
+  S:{n:"Subjekt",         c:"#d93a3a", f:"Wer oder was …?"},
+  P:{n:"Prädikat",        c:"#2f6fd0", f:"Was tut / macht jemand? Was geschieht?"},
+  Z:{n:"Zeitangabe",      c:"#3c9a3c", f:"Wann? Wie oft? Wie lange? Seit wann?"},
+  O:{n:"Ortsangabe",      c:"#ef8a17", f:"Wo? Wohin? Woher?"},
+  A:{n:"Akkusativobjekt", c:"#8a5a2b", f:"Wen oder was …? (4. Fall)"},
+  D:{n:"Dativobjekt",     c:"#8e44ad", f:"Wem …? (3. Fall)"}
+};
+const SG_ROLLEN = Object.keys(SG);
+const SG_SAETZE = [
+  "Der Gärtner|S gießt|P am Morgen|Z die Blumen|A im Park|O",
+  "Meine Schwester|S schenkt|P ihrer Freundin|D ein Buch|A",
+  "Im Herbst|Z fliegen|P die Störche|S nach Afrika|O",
+  "Opa|S liest|P jeden Abend|Z seiner Enkelin|D eine Geschichte|A vor|P",
+  "Der Hund|S schläft|P unter dem Tisch|O",
+  "Seit drei Wochen|Z regnet|P es|S in Bayern|O",
+  "Wir|S besuchen|P am Wochenende|Z unsere Tante|A in München|O",
+  "Der Lehrer|S erklärt|P den Schülern|D die Aufgabe|A",
+  "Lisa|S trainiert|P dreimal pro Woche|Z im Schwimmbad|O",
+  "Am Bahnhof|O kauft|P Tom|S eine Fahrkarte|A",
+  "Die Katze|S jagt|P die Maus|A durch den Garten|O",
+  "Mama|S backt|P heute|Z einen Kuchen|A",
+  "Das Fahrrad|S gehört|P meinem Bruder|D",
+  "Nach der Schule|Z hilft|P Ben|S seinem Vater|D in der Werkstatt|O",
+  "Die Kinder|S bauen|P im Winter|Z einen Schneemann|A im Garten|O",
+  "Der Postbote|S bringt|P uns|D ein Paket|A",
+  "Morgen|Z fahren|P wir|S an den See|O",
+  "Um 15 Uhr|Z landet|P das Flugzeug|S in Frankfurt|O",
+  "Die Ärztin|S gibt|P dem Patienten|D eine Tablette|A",
+  "Jeden Sommer|Z zelten|P die Pfadfinder|S am Waldrand|O",
+  "Ich|S rufe|P dich|A später|Z an|P",
+  "Die Fans|S feiern|P ihre Mannschaft|A im Stadion|O",
+  "Der Kellner|S serviert|P den Gästen|D das Essen|A",
+  "Aus dem Keller|O holt|P Papa|S eine Kiste|A",
+  "Die Schülerinnen|S schreiben|P nächste Woche|Z eine Probe|A",
+  "Die Sonne|S scheint|P seit dem Morgen|Z",
+  "Oma|S erzählt|P den Kindern|D am Abend|Z ein Märchen|A",
+  "Im Zoo|O füttert|P der Tierpfleger|S die Pinguine|A",
+  "Das Geschenk|S gefällt|P meiner Mutter|D",
+  "Der Zug|S fährt|P um 8 Uhr|Z nach Hamburg|O"
+].map(z => z.split(/(?<=\|[A-Z]) /).map(t => { const [w,r] = t.split("|"); return {w, r}; }));
+/* Für „Welches Satzglied?“: jedes Satzglied eines Satzes ist eine Aufgabe (zweiteiliges Prädikat zählt einmal) */
+const SG_EINZEL = SG_SAETZE.flatMap((satz, si) => satz.map((ch, ci) => ({si, ci, r:ch.r}))
+  .filter((x, _, a) => x.r !== "P" || a.findIndex(y => y.r === "P") === x.ci));
+
 const LOB = ["Richtig! 👍","Stark! ⚓","Genau so! 🌊","Volltreffer! 🎯","Super! ⭐","Klasse! 🧭"];
 const MUT = ["Fast! Schau mal:","Kein Problem – so ist's richtig:","Gut versucht! Richtig ist:"];
 
@@ -202,7 +261,7 @@ const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 
 function menu(){
   app.innerHTML = `
-  <header><div><h1>⚓ Sachtexte – Logbuch</h1><div class="sub">Deutsch · Merkmale & Sachtext zusammenfassen</div></div></header>
+  <header><div><h1>⚓ Sachtexte – Logbuch</h1><div class="sub">Deutsch · Sachtexte & Grammatik</div></div></header>
   <div class="card">
     <h2>Wie viele Aufgaben?</h2>
     <div class="seg">
@@ -211,11 +270,17 @@ function menu(){
       <button data-n="0" class="${anzahl===0?'on':''}">Alle</button>
     </div>
   </div>
+  <div class="sec">Sachtexte</div>
   <div class="grid">
     <button class="tile" data-m="merkmale"><div class="ico">🗂️</div><b>Merkmale zuordnen</b><span>Sprache, Inhalt, Aufbau oder Ziel?</span></button>
     <button class="tile" data-m="teile"><div class="ico">🧩</div><b>Wohin gehört das?</b><span>Einleitung, Hauptteil oder Schluss?</span></button>
     <button class="tile" data-m="passt"><div class="ico">🔍</div><b>Passt der Satz?</b><span>Sachlich, Präsens, keine Meinung?</span></button>
     <button class="tile" data-m="bau"><div class="ico">🏗️</div><b>Einleitung-Baukasten</b><span>Den Einleitungssatz zusammenbauen</span></button>
+  </div>
+  <div class="sec">Grammatik</div>
+  <div class="grid">
+    <button class="tile" data-m="sg1"><div class="ico">🔎</div><b>Welches Satzglied?</b><span>Ein Satzglied ist markiert – wie heißt es?</span></button>
+    <button class="tile" data-m="sg2"><div class="ico">🖍️</div><b>Satzglieder unterstreichen</b><span>Mit dem Stift in der richtigen Farbe markieren</span></button>
   </div>
   <footer>Grundlage: Lernlandkarten der Lehrkraft. Beispielsätze und Steckbriefe sind eigene Übungsbeispiele.</footer>`;
   app.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{anzahl=+b.dataset.n;menu();});
@@ -223,7 +288,7 @@ function menu(){
 }
 
 function start(mode){
-  let pool = {merkmale:MERKMALE, teile:TEILE, passt:SAETZE, bau:STECK}[mode];
+  let pool = {merkmale:MERKMALE, teile:TEILE, passt:SAETZE, bau:STECK, sg1:SG_EINZEL, sg2:SG_SAETZE}[mode];
   pool = shuffle(pool);
   if(anzahl && mode!=="bau") pool = pool.slice(0, anzahl);
   S = {mode, queue:pool.map(x=>({x, again:false})), i:0, total:pool.length};
@@ -252,6 +317,8 @@ function next(){
   if(S.mode==="merkmale") zuordnen(item, KAT_MERKMALE, "Wohin gehört dieses Merkmal von Sachtexten?");
   else if(S.mode==="teile") zuordnen(item, KAT_TEILE, "Wohin gehört das in der Zusammenfassung?");
   else if(S.mode==="passt") passt(item);
+  else if(S.mode==="sg1") sgWelches(item);
+  else if(S.mode==="sg2") sgMarkieren(item);
   else bau(item);
 }
 
@@ -360,6 +427,87 @@ function bau(item){
       fb.innerHTML = `<div class="fb no">„${esc(t.v)}“ ist ${t.g==="Datum"?"das Jahr / Datum":"die Angabe <b>"+FELDNAME[t.g]+"</b>"}. Gesucht ist gerade: <b>${FELDNAME[gaps[pos].g]}</b>.</div>`;
     }
   });
+}
+
+/* ---------- Satzglieder ---------- */
+const sgHilfe = () => `<b>So findest du die Satzglieder – frag danach:</b><ul>${SG_ROLLEN.map(r=>
+  `<li><span style="color:${SG[r].c};font-weight:700">${SG[r].n}:</span> ${SG[r].f}</li>`).join("")}</ul>
+  <div style="margin-top:6px">Tipp: Such zuerst das Prädikat (das Verb). Dann frag: Wer oder was tut das? → Subjekt.</div>`;
+const sgText = satz => satz.map(c=>c.w).join(" ") + ".";
+
+function sgWelches(item){
+  const {si, ci, r} = item.x;
+  const satz = SG_SAETZE[si];
+  const andere = shuffle(SG_ROLLEN.filter(x=>x!==r)).slice(0,2);
+  const opts = shuffle([r, ...andere]);
+  const istTeil = c => c.r==="P" && r==="P";
+  app.innerHTML = `${topbar()}
+  <div class="card">
+    <div class="sub">Welches Satzglied ist gelb markiert?${item.again?" · 🔁 nochmal":""}</div>
+    <div class="sgsatz">${satz.map((c,i)=>`<span class="chunk plain ${(i===ci||istTeil(c))?'target':''}">${esc(c.w)}</span>`).join(" ")}.</div>
+    <div class="opts">${opts.map(o=>`<button class="opt" style="background:${SG[o].c}" data-k="${o}">${SG[o].n}</button>`).join("")}</div>
+    <div id="fb"></div>
+    <div class="helpbox" id="hbox" style="display:none">${sgHilfe()}</div>
+  </div>`;
+  wireTop();
+  const wort = satz.filter((c,i)=>i===ci||istTeil(c)).map(c=>c.w).join(" … ");
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok = b.dataset.k===r;
+    app.querySelectorAll(".opt").forEach(o=>{o.disabled=true; if(o.dataset.k===r) o.classList.add("pick");});
+    const erkl = `Frage: <b>${SG[r].f}</b> → „${esc(wort)}“. Das ist das <b style="color:${SG[r].c}">${SG[r].n}</b>.`;
+    document.getElementById("fb").innerHTML = ok
+      ? `<div class="fb ok"><b>${rnd(LOB)}</b> ${erkl}</div>${weiterBtn()}`
+      : `<div class="fb no"><b>${rnd(MUT)}</b><br>${erkl}</div>${weiterBtn()}`;
+    if(!ok) nochmal(item);
+    wireWeiter();
+  });
+}
+
+function sgMarkieren(item){
+  const satz = item.x;
+  const mark = satz.map(()=>null);
+  let stift = "S", geprueft = false;
+  app.innerHTML = `${topbar()}
+  <div class="card">
+    <div class="sub">Wähle einen Stift und tippe die Satzglieder an. Unterstreiche alle!${item.again?" · 🔁 nochmal":""}</div>
+    <div class="stifte">${SG_ROLLEN.map(r=>`<button class="stift ${r===stift?'on':''}" style="background:${SG[r].c}" data-s="${r}">${SG[r].n}</button>`).join("")}
+      <button class="stift" style="background:#999" data-s="">🧽 Radierer</button></div>
+    <div class="sgsatz" id="satz"></div>
+    <div class="row" id="pruefrow"><button class="btn" id="pruef">Prüfen ✓</button></div>
+    <div id="fb"></div>
+    <div class="helpbox" id="hbox" style="display:none">${sgHilfe()}</div>
+  </div>`;
+  wireTop();
+  function render(){
+    document.getElementById("satz").innerHTML = satz.map((c,i)=>{
+      const m = mark[i];
+      const cls = geprueft ? (m===c.r ? "right" : "wrong") : "";
+      return `<span class="chunk ${cls}" data-i="${i}" style="${m?`border-bottom-color:${SG[m].c}`:''}">${esc(c.w)}</span>`;
+    }).join(" ") + ".";
+    if(geprueft) return;
+    app.querySelectorAll("#satz .chunk").forEach(el=>el.onclick=()=>{
+      mark[+el.dataset.i] = stift || null; render();
+    });
+  }
+  render();
+  app.querySelectorAll(".stift").forEach(b=>b.onclick=()=>{
+    stift = b.dataset.s;
+    app.querySelectorAll(".stift").forEach(x=>x.classList.toggle("on", x===b));
+  });
+  document.getElementById("pruef").onclick = ()=>{
+    geprueft = true; render();
+    document.getElementById("pruefrow").remove();
+    const falsch = satz.filter((c,i)=>mark[i]!==c.r);
+    if(!falsch.length){
+      document.getElementById("fb").innerHTML = `<div class="fb ok"><b>${rnd(LOB)}</b> Alle Satzglieder richtig unterstrichen!</div>${weiterBtn()}`;
+    } else {
+      nochmal(item);
+      document.getElementById("fb").innerHTML = `<div class="fb no"><b>${rnd(MUT)}</b><ul style="margin:6px 0 0;padding-left:22px">${
+        falsch.map(c=>`<li>„${esc(c.w)}“ → <b style="color:${SG[c.r].c}">${SG[c.r].n}</b> <span class="sub">(${SG[c.r].f})</span></li>`).join("")
+      }</ul></div>${weiterBtn()}`;
+    }
+    wireWeiter();
+  };
 }
 
 function ende(){
